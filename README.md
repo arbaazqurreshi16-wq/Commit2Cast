@@ -17,6 +17,8 @@ shipcast/
   static/dashboard.html  self-contained approval UI
   publishers/    BasePublisher + 8 adapters (x, linkedin, youtube, instagram, github, devto,
                  hashnode, huggingface) and registry.py
+  media_studio.py  auto promo card (1080x1350 JPEG) + narrated 9:16 Short (H.264/AAC MP4)
+  accounts.py    account status, save tokens to .env, OAuth login (YouTube, LinkedIn, X)
   packaging.py   copy/move the project into a Commit2Cast folder and verify it
   cli.py         `python -m shipcast.cli serve|init-db|package-folder`
 data/            SQLite lives here (override with SHIPCAST_DB_PATH)
@@ -83,3 +85,23 @@ Queue statuses: dry run -> `dry_run_ready`; live success -> `published`; error -
 uv run python -m shipcast.cli package-folder            # copies to ./Commit2Cast, runs its tests
 uv run python -m shipcast.cli package-folder --dest ../Commit2Cast --move   # move instead
 ```
+
+## Step 5: auto media and account connections
+
+Generating a campaign now also renders, with no input beyond the brief:
+
+* a **1080x1350 promo card** (title, summary, top 3 features, metric badges, repo URL), attached
+  to X and LinkedIn drafts;
+* a **1080x1920 Short/Reel** (<= 30 s, H.264 + AAC): hook -> features -> metrics -> GitHub CTA
+  slides with an `edge-tts` voiceover (a silent track is used when offline), attached to YouTube
+  and Instagram drafts.
+
+Drafts that already have media are left alone; `POST /api/campaigns/{id}/media` re-renders.
+Encoding uses the ffmpeg binary bundled with `imageio-ffmpeg`, so nothing else is needed on Windows.
+
+The **Accounts & Connections** bar shows each platform as Connected / Not Connected. Configure
+saves tokens to the local `.env` (git-ignored, never echoed back); YouTube, LinkedIn and X also
+offer OAuth login once their client ID/secret are saved (redirect URI
+`http://127.0.0.1:8000/auth/<platform>/callback`). The **Dry-Run / LIVE** switch decides how the
+publish buttons run; live mode refuses with a "connect first" prompt if an approved draft's
+platform isn't connected (or you choose "publish connected only").

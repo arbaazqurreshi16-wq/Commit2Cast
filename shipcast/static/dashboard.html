@@ -15,18 +15,32 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
   header { display: flex; align-items: center; gap: 12px; padding: 14px 24px;
-           border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+           border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 17px; margin: 0; }
   header .sub { color: var(--muted); }
   .pill { padding: 2px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); color: var(--muted); }
   .pill.ok { color: var(--ok); border-color: var(--ok); }
   .pill.bad { color: var(--err); border-color: var(--err); }
+  .mode { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); cursor: pointer; user-select: none; }
+  .mode input { display: none; }
+  .mode .track { width: 34px; height: 18px; border-radius: 999px; background: #333a47; position: relative; transition: background .15s; }
+  .mode .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cfd5df; transition: left .15s; }
+  .mode input:checked + .track { background: var(--err); }
+  .mode input:checked + .track::after { left: 18px; }
+  .mode.live { border-color: var(--err); color: var(--err); }
+  .accounts { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 24px; border-bottom: 1px solid var(--border); background: #13161c; align-items: center; }
+  .accounts .lbl { color: var(--muted); font-size: 12px; margin-right: 4px; }
+  .acct { display: flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; font: inherit; color: var(--text); }
+  .acct:hover { border-color: var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--err); }
+  .acct.on .dot { background: var(--ok); }
+  .acct small { color: var(--muted); }
   main { display: grid; grid-template-columns: 360px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
   @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
   .panel h2 { font-size: 15px; margin: 0 0 12px; }
   label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
-  input[type=text], input[type=url], textarea {
+  input[type=text], input[type=url], input[type=password], textarea {
     width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
     border-radius: 7px; padding: 8px 10px; font: inherit; }
   textarea { resize: vertical; min-height: 64px; }
@@ -37,7 +51,9 @@
            border-radius: 7px; padding: 7px 12px; font: inherit; cursor: pointer; }
   button:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #0b1020; font-weight: 600; }
+  button.primary.live { background: var(--err); border-color: var(--err); color: #fff; }
   button.ok { border-color: var(--ok); color: var(--ok); }
+  button.danger { border-color: var(--err); color: var(--err); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .spacer { flex: 1; }
@@ -46,13 +62,16 @@
   .meta { color: var(--muted); font-size: 12px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; }
   .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-  .card.approved { border-color: var(--ok); }
+  .card.approved, .card.published { border-color: var(--ok); }
+  .card.dry_run_ready { border-color: var(--accent); }
+  .card.failed { border-color: var(--err); }
+  .media { background: #0b0d11; border: 1px solid var(--border); border-radius: 8px; display: flex; justify-content: center; padding: 6px; }
+  .media img, .media video { max-width: 100%; max-height: 360px; border-radius: 6px; display: block; }
+  .media .cap { font-size: 11px; color: var(--muted); }
   .badge { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
   .status { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #262b36; }
   .status.approved, .status.published { color: var(--ok); }
   .status.dry_run_ready { color: var(--accent); }
-  .card.dry_run_ready { border-color: var(--accent); }
-  button.danger { border-color: var(--err); color: var(--err); }
   .status.failed { color: var(--err); }
   .status.publishing { color: var(--warn); }
   ul.warnings { margin: 0; padding-left: 16px; font-size: 12px; color: var(--muted); max-height: 120px; overflow: auto; }
@@ -63,20 +82,31 @@
   .queue { margin-top: 10px; font-size: 12.5px; }
   .queue table { width: 100%; border-collapse: collapse; }
   .queue td, .queue th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .queue a { color: var(--accent); }
   .empty { color: var(--muted); padding: 30px; text-align: center; }
   #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel); border: 1px solid var(--border);
-           border-radius: 8px; padding: 10px 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+           border-radius: 8px; padding: 10px 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 420px; }
   #toast.show { opacity: 1; }
   #toast.err { border-color: var(--err); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal-bg.show { display: flex; }
+  .modal { width: min(520px, 92vw); max-height: 88vh; overflow: auto; }
+  .modal .hint { color: var(--muted); font-size: 12.5px; }
+  .modal a { color: var(--accent); }
+  code { background: #262b36; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Commit2Cast</h1><span class="sub">Approval dashboard</span>
   <span class="spacer"></span>
-  <span id="live" class="pill">live: …</span>
+  <label class="mode" id="mode-label" title="Dry-run simulates every publish. Live mode posts for real to connected accounts.">
+    <input type="checkbox" id="live-mode"><span class="track"></span><span id="mode-text">Dry-Run</span>
+  </label>
   <span id="health" class="pill">checking…</span>
 </header>
+
+<section class="accounts" id="accounts"><span class="lbl">Accounts &amp; Connections</span></section>
 
 <main>
   <section class="panel">
@@ -98,6 +128,8 @@
       <input id="f-tags" name="tags" type="text" placeholder="RAG, LLM, Python">
       <label>Platforms</label>
       <div class="platforms" id="platforms"></div>
+      <label class="toggle"><input type="checkbox" id="f-media" name="auto_media" checked> Auto-generate promo card + 9:16 Short</label>
+      <label class="toggle"><input type="checkbox" id="f-tts" name="enable_tts" checked> Voiceover (edge-tts, silent if offline)</label>
       <label class="toggle"><input type="checkbox" id="f-llm" name="use_llm"> Use LLM (needs API key; falls back to templates)</label>
       <label class="toggle"><input type="checkbox" id="f-premium" name="is_x_premium"> X Premium (25,000 chars)</label>
       <div class="row" style="margin-top:14px">
@@ -114,11 +146,14 @@
     <div id="campaigns"><div class="empty">Loading…</div></div>
   </section>
 </main>
+
+<div class="modal-bg" id="modal-bg"><div class="modal panel" id="modal"></div></div>
 <div id="toast"></div>
 
 <script>
-const PLATFORMS = ["linkedin", "x", "youtube", "instagram", "github", "devto", "hashnode", "huggingface"];
+const PLATFORMS = ["github", "devto", "hashnode", "huggingface", "linkedin", "x", "youtube", "instagram"];
 const queueResults = {};
+let ACCOUNTS = {};
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -139,7 +174,7 @@ function h(tag, attrs = {}, ...children) {
 function toast(msg, isErr = false) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.className = "show" + (isErr ? " err" : "");
-  clearTimeout(t._timer); t._timer = setTimeout(() => (t.className = ""), 2800);
+  clearTimeout(t._timer); t._timer = setTimeout(() => (t.className = ""), 3500);
 }
 
 async function api(method, url, body) {
@@ -150,12 +185,15 @@ async function api(method, url, body) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const d = data.detail;
-    throw new Error(typeof d === "string" ? d : JSON.stringify(d || res.statusText));
+    const err = new Error(typeof d === "string" ? d : (d && d.message) || JSON.stringify(d || res.statusText));
+    err.status = res.status; err.detail = d;
+    throw err;
   }
   return data;
 }
 
 const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
+const isLive = () => document.getElementById("live-mode").checked;
 
 function parseMetrics(s) {
   const out = {};
@@ -175,7 +213,107 @@ function renderPlatformPicker() {
   }
 }
 
-function draftCard(d, prompt) {
+// ---------------------------------------------------------------- modal
+
+function openModal(...content) {
+  document.getElementById("modal").replaceChildren(...content);
+  document.getElementById("modal-bg").className = "modal-bg show";
+}
+function closeModal() { document.getElementById("modal-bg").className = "modal-bg"; }
+document.getElementById("modal-bg").addEventListener("click", (e) => { if (e.target.id === "modal-bg") closeModal(); });
+
+// ---------------------------------------------------------------- accounts
+
+async function loadAccounts() {
+  const list = await api("GET", "/api/accounts");
+  ACCOUNTS = Object.fromEntries(list.map((a) => [a.platform, a]));
+  const bar = document.getElementById("accounts");
+  bar.replaceChildren(h("span", { className: "lbl" }, "Accounts & Connections"),
+    ...PLATFORMS.map((p) => {
+      const a = ACCOUNTS[p];
+      return h("button", { type: "button", className: "acct" + (a.connected ? " on" : ""), "data-platform": p,
+                           title: a.connected ? "Connected" : "Missing: " + a.missing.join(", "),
+                           onclick: () => configureModal(p) },
+        h("span", { className: "dot" }), p, h("small", {}, a.connected ? "Connected" : "Not Connected"));
+    }));
+}
+
+function configureModal(platform) {
+  const a = ACCOUNTS[platform];
+  const inputs = {};
+  const fields = a.fields.map((f) => {
+    const inp = h("input", { type: f.secret ? "password" : "text", autocomplete: "off",
+                             placeholder: f.is_set ? "•••• already set (leave blank to keep)" : (f.required ? "required" : "optional") });
+    inputs[f.name] = inp;
+    return [h("label", {}, f.name + (f.required ? " *" : "")), inp];
+  });
+  const save = async () => {
+    const values = {};
+    for (const [k, inp] of Object.entries(inputs)) if (inp.value.trim()) values[k] = inp.value.trim();
+    if (!Object.keys(values).length) return toast("Nothing to save", true);
+    try { await api("POST", `/api/accounts/${platform}`, { values }); toast(`Saved ${platform} settings to .env`);
+          closeModal(); await loadAccounts(); }
+    catch (e) { toast(e.message, true); }
+  };
+  const disconnectBtn = async () => {
+    try { await api("DELETE", `/api/accounts/${platform}`); toast(`Disconnected ${platform}`); closeModal(); await loadAccounts(); }
+    catch (e) { toast(e.message, true); }
+  };
+  openModal(
+    h("div", { className: "row" }, h("h2", { style: "margin:0" }, `Configure ${platform}`), h("span", { className: "spacer" }),
+      h("span", { className: "pill " + (a.connected ? "ok" : "bad") }, a.connected ? "Connected" : "Not Connected")),
+    h("p", { className: "hint" }, "Tokens are saved only to your local ", h("code", {}, ".env"),
+      " (git-ignored) and are never shown again. Get credentials at ",
+      h("a", { href: a.docs_url, target: "_blank", rel: "noopener" }, a.docs_url), "."),
+    a.oauth_supported ? h("div", { className: "panel", style: "margin:10px 0" },
+      h("div", { className: "row" },
+        h("strong", {}, "Sign in with " + platform), h("span", { className: "spacer" }),
+        h("button", { type: "button", className: "primary", disabled: !a.oauth_ready,
+                      onclick: () => { window.location.href = a.login_url; } }, "Login")),
+      a.oauth_ready ? null : h("p", { className: "hint" }, "Fill in the CLIENT_ID",
+        platform === "x" ? "" : " and CLIENT_SECRET", " of your OAuth app below and save, then click Login. Redirect URI: ",
+        h("code", {}, `${location.origin}/auth/${platform}/callback`))) : null,
+    ...fields.flat(),
+    h("div", { className: "row", style: "margin-top:14px" },
+      h("button", { type: "button", className: "primary", onclick: save }, "Save to .env"),
+      a.connected ? h("button", { type: "button", className: "danger", onclick: disconnectBtn }, "Disconnect") : null,
+      h("span", { className: "spacer" }),
+      h("button", { type: "button", onclick: closeModal }, "Close")));
+}
+
+function connectFirstModal(campaignId, detail) {
+  const rows = (detail.unauthenticated || []).map((u) =>
+    h("div", { className: "row", style: "margin:6px 0" },
+      h("strong", { style: "min-width:100px" }, u.platform),
+      h("span", { className: "hint" }, "missing " + u.missing.join(", ")),
+      h("span", { className: "spacer" }),
+      h("button", { type: "button", onclick: () => configureModal(u.platform) }, "Configure / Connect")));
+  openModal(
+    h("h2", { style: "margin-top:0" }, "Connect accounts before going live"),
+    h("p", { className: "hint" }, detail.message || "Some platforms are not connected."),
+    ...rows,
+    h("div", { className: "row", style: "margin-top:14px" },
+      h("button", { type: "button", className: "primary live", onclick: async () => {
+        closeModal(); await publish(campaignId, { allowPartial: true }); } }, "Publish connected only (simulate the rest)"),
+      h("span", { className: "spacer" }),
+      h("button", { type: "button", onclick: closeModal }, "Cancel")));
+}
+
+// ---------------------------------------------------------------- drafts
+
+function mediaPreview(m) {
+  if (!m) return null;
+  const src = `/media/${encodeURIComponent(m.media_id)}`;
+  const el = m.media_type === "video"
+    ? h("video", { src, controls: true, preload: "metadata", playsinline: true })
+    : m.media_type === "image" ? h("img", { src, alt: "generated media", loading: "lazy" }) : null;
+  if (!el) return null;
+  const dims = m.width && m.height ? `${m.width}×${m.height}` : "";
+  const dur = m.duration_sec ? ` · ${Math.round(m.duration_sec)}s` : "";
+  return h("div", {}, h("div", { className: "media" }, el), h("div", { className: "meta" }, `${m.media_type} ${dims}${dur}`));
+}
+
+function draftCard(d, prompt, media) {
   const locked = d.status === "publishing" || d.status === "published";
   const title = h("input", { type: "text", value: d.title || "", placeholder: "(no title)", disabled: locked });
   const caption = h("textarea", { className: "caption", disabled: locked }, d.caption);
@@ -192,7 +330,10 @@ function draftCard(d, prompt) {
   return h("div", { className: "card " + d.status, "data-draft": d.draft_id },
     h("div", { className: "row" },
       h("span", { className: "badge" }, d.platform), h("span", { className: "spacer" }),
+      ACCOUNTS[d.platform] && !ACCOUNTS[d.platform].connected ? h("span", { className: "pill" }, "not connected") : null,
       h("span", { className: "status " + d.status }, d.status.replaceAll("_", " "))),
+    mediaPreview(media),
+    d.published_url ? h("a", { href: d.published_url, target: "_blank", rel: "noopener", style: "color:var(--accent)" }, d.published_url) : null,
     h("label", {}, "Title"), title,
     h("label", {}, "Caption"), caption,
     h("label", {}, "Hashtags"), tags,
@@ -213,37 +354,49 @@ function queueTable(campaignId) {
   const rows = r.items.map((i) => h("tr", {}, h("td", {}, i.platform), h("td", {}, i.outcome),
     h("td", {}, i.published_url ? h("a", { href: i.published_url, target: "_blank", rel: "noopener" }, i.published_url) : (i.detail || ""))));
   return h("div", { className: "queue panel" },
-    h("strong", {}, `${r.dry_run ? "Dry-run" : "Publish"} queue: `),
+    h("strong", {}, `${r.dry_run ? "Dry-run" : "Live"} queue: `),
     Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(" · ") || "no approved drafts",
     rows.length ? h("table", {}, h("tr", {}, h("th", {}, "Platform"), h("th", {}, "Outcome"), h("th", {}, "Detail")), rows) : null);
 }
 
+async function publish(campaignId, { allowPartial = false } = {}) {
+  const live = isLive();
+  if (live && !allowPartial && !window.confirm("Publish approved drafts LIVE to connected accounts?")) return;
+  try {
+    const r = await api("POST", `/api/campaigns/${campaignId}/publish`, { dry_run: !live, allow_partial: allowPartial });
+    queueResults[campaignId] = r; toast(live ? "Live publish finished" : "Dry-run queue finished"); load();
+  } catch (e) {
+    if (e.status === 409 && e.detail && e.detail.unauthenticated) connectFirstModal(campaignId, e.detail);
+    else toast(e.message, true);
+  }
+}
+
 function campaignBlock(c) {
   const counts = Object.entries(c.status_counts || {}).map(([k, v]) => `${v} ${k.replaceAll("_", " ")}`).join(" · ");
+  const live = isLive();
   return h("div", { className: "campaign panel", "data-campaign": c.campaign_id },
     h("div", { className: "campaign-head row" },
       h("div", {},
         h("h3", {}, c.source_topic),
-        h("div", { className: "meta" }, `${c.campaign_id} · ${new Date(c.created_at).toLocaleString()} · ${c.backend || "template"} · ${counts}`)),
+        h("div", { className: "meta" }, `${c.campaign_id} · ${new Date(c.created_at).toLocaleString()} · ${c.backend || "template"} · ${counts}`),
+        (c.media_notes || []).length ? h("div", { className: "meta" }, c.media_notes.join(" · ")) : null),
       h("span", { className: "spacer" }),
+      h("button", { type: "button", title: "Re-render the promo card and Short, attach to drafts without media", onclick: async () => {
+        toast("Rendering media…");
+        try { await api("POST", `/api/campaigns/${c.campaign_id}/media`, { enable_tts: true }); toast("Media ready"); load(); }
+        catch (e) { toast(e.message, true); } } }, "Generate Media"),
       h("button", { type: "button", className: "ok", onclick: async () => {
         try { const r = await api("POST", `/api/campaigns/${c.campaign_id}/approve-all`);
               toast(`Approved ${r.approved.length} draft(s)`); load(); }
         catch (e) { toast(e.message, true); } } }, "Approve All Drafts"),
-      h("button", { type: "button", className: "primary", onclick: async () => {
-        try { const r = await api("POST", `/api/campaigns/${c.campaign_id}/publish`, { dry_run: true });
-              queueResults[c.campaign_id] = r; toast("Dry-run queue finished"); load(); }
-        catch (e) { toast(e.message, true); } } }, "Publish / Dry-Run Queue"),
-      h("button", { type: "button", className: "danger", onclick: async () => {
-        const ready = Object.entries(window.PUBLISHERS || {}).filter(([, v]) => v.live_ready).map(([k]) => k);
-        const msg = `Publish approved drafts LIVE?\n\nLive-ready: ${ready.join(", ") || "none"}.\n` +
-                    "Platforms without credentials are simulated as dry runs.";
-        if (!window.confirm(msg)) return;
-        try { const r = await api("POST", `/api/campaigns/${c.campaign_id}/publish`, { dry_run: false });
-              queueResults[c.campaign_id] = r; toast("Live publish finished"); load(); }
-        catch (e) { toast(e.message, true); } } }, "Publish Live")),
+      h("button", { type: "button", className: "primary" + (live ? " live" : ""), onclick: async () => {
+        try { await api("POST", `/api/campaigns/${c.campaign_id}/approve-all`); await publish(c.campaign_id); }
+        catch (e) { toast(e.message, true); } } }, live ? "Approve All & Publish LIVE" : "Approve All & Dry-Run"),
+      h("button", { type: "button", className: live ? "danger" : "", onclick: () => publish(c.campaign_id) },
+        live ? "Publish LIVE" : "Publish / Dry-Run Queue")),
     queueTable(c.campaign_id),
-    h("div", { className: "cards" }, c.drafts.map((d) => draftCard(d, (c.visual_prompts || {})[d.platform]))));
+    h("div", { className: "cards" }, c.drafts.map((d) =>
+      draftCard(d, (c.visual_prompts || {})[d.platform], d.media_id ? (c.media || {})[d.media_id] : null))));
 }
 
 async function load() {
@@ -261,19 +414,22 @@ async function checkHealth() {
   const pill = document.getElementById("health");
   try { const r = await api("GET", "/health"); pill.textContent = `API ok · v${r.version}`; pill.className = "pill ok"; }
   catch { pill.textContent = "API unreachable"; pill.className = "pill bad"; }
-  try {
-    window.PUBLISHERS = await api("GET", "/api/publishers");
-    const ready = Object.entries(window.PUBLISHERS).filter(([, v]) => v.live_ready).map(([k]) => k);
-    const lp = document.getElementById("live");
-    lp.textContent = ready.length ? `live: ${ready.join(", ")}` : "live: none (dry-run only)";
-    lp.title = Object.entries(window.PUBLISHERS).map(([k, v]) => `${k}: ${v.live_ready ? "ready" : "missing " + v.missing.join(", ")}`).join("\n");
-  } catch {}
 }
+
+function syncMode() {
+  const live = isLive();
+  localStorage.setItem("c2c-live", live ? "1" : "0");
+  document.getElementById("mode-text").textContent = live ? "LIVE" : "Dry-Run";
+  document.getElementById("mode-label").className = "mode" + (live ? " live" : "");
+  load();
+}
+document.getElementById("live-mode").addEventListener("change", syncMode);
 
 document.getElementById("brief-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const f = ev.target;
   const v = (name) => f.elements.namedItem(name).value;
+  const checked = (name) => f.elements.namedItem(name).checked;
   const btn = document.getElementById("generate-btn");
   const platforms = [...f.querySelectorAll("input[name=platform]:checked")].map((i) => i.value);
   if (!platforms.length) return toast("Pick at least one platform", true);
@@ -282,20 +438,28 @@ document.getElementById("brief-form").addEventListener("submit", async (ev) => {
     key_features: lines(v("key_features")), metrics: parseMetrics(v("metrics")),
     repo_url: v("repo_url") || null, demo_url: v("demo_url") || null,
     tags: v("tags").split(",").map((t) => t.trim()).filter(Boolean),
-    platforms, use_llm: f.elements.namedItem("use_llm").checked,
-    is_x_premium: f.elements.namedItem("is_x_premium").checked,
+    platforms, use_llm: checked("use_llm"), is_x_premium: checked("is_x_premium"),
+    auto_media: checked("auto_media"), enable_tts: checked("enable_tts"),
   };
-  btn.disabled = true; btn.textContent = "Generating…";
+  btn.disabled = true; btn.textContent = body.auto_media ? "Generating drafts + media…" : "Generating…";
   try { const c = await api("POST", "/api/campaigns/generate", body);
         toast(`Generated ${c.drafts.length} drafts`); load(); }
   catch (e) { toast(e.message, true); }
   finally { btn.disabled = false; btn.textContent = "Generate drafts"; }
 });
-document.getElementById("refresh-btn").addEventListener("click", load);
+document.getElementById("refresh-btn").addEventListener("click", () => { loadAccounts(); load(); });
 
-renderPlatformPicker();
-checkHealth();
-load();
+(async () => {
+  renderPlatformPicker();
+  document.getElementById("live-mode").checked = localStorage.getItem("c2c-live") === "1";
+  document.getElementById("mode-text").textContent = isLive() ? "LIVE" : "Dry-Run";
+  document.getElementById("mode-label").className = "mode" + (isLive() ? " live" : "");
+  const connected = new URLSearchParams(location.search).get("connected");
+  if (connected) { toast(`Connected ${connected}`); history.replaceState(null, "", "/"); }
+  checkHealth();
+  try { await loadAccounts(); } catch (e) { toast("Could not load accounts: " + e.message, true); }
+  load();
+})();
 </script>
 </body>
 </html>

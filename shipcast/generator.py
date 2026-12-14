@@ -495,7 +495,8 @@ def _pick_media(platform: Platform, items: list[MediaItem]) -> MediaItem | None:
         return (vertical or images or videos or [None])[0]
     if platform in (Platform.X, Platform.LINKEDIN):
         return (images or videos or [None])[0]
-    return (markdown or images or [None])[0]
+    # Dev platforms: only Markdown attachments (images need a public URL to embed).
+    return (markdown or [None])[0]
 
 
 # --------------------------------------------------------------------------- entry point

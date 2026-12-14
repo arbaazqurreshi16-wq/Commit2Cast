@@ -25,6 +25,7 @@ BRIEF = {
     "demo_url": "",
     "tags": ["RAG", "LLM"],
     "use_llm": False,
+    "auto_media": False,  # media rendering is covered in test_step5_media_and_auth.py
 }
 
 
@@ -221,10 +222,17 @@ def test_publish_only_touches_approved_drafts(client, db_path):
     assert db.list_publish_attempts(f"{cid}_linkedin", db_path) == []
 
 
-def test_live_publish_without_credentials_is_simulated(client, db_path, no_network):
+def test_live_publish_without_credentials_is_refused_then_simulated(client, db_path, no_network):
     cid = generate(client, platforms=["x"])["campaign_id"]
     client.post(f"/api/campaigns/{cid}/approve-all")
-    item = client.post(f"/api/campaigns/{cid}/publish", json={"dry_run": False}).json()["items"][0]
+    res = client.post(f"/api/campaigns/{cid}/publish", json={"dry_run": False})
+    assert res.status_code == 409
+    assert res.json()["detail"]["unauthenticated"][0]["platform"] == "x"
+    assert db.list_publish_attempts(f"{cid}_x", db_path) == []
+
+    # explicitly accepting a partial run simulates the unconnected platform
+    item = client.post(f"/api/campaigns/{cid}/publish",
+                       json={"dry_run": False, "allow_partial": True}).json()["items"][0]
     assert item["outcome"] == "dry_run" and "credentials are missing" in item["detail"]
     assert [a["status"] for a in db.list_publish_attempts(f"{cid}_x", db_path)] == ["dry_run"]
     assert db.get_draft(f"{cid}_x", db_path).status == "dry_run_ready"

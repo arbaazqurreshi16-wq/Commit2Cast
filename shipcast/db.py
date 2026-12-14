@@ -320,6 +320,7 @@ def update_draft(
     published_url: str | None = UNSET,
     error_message: str | None = UNSET,
     warnings: list[str] = UNSET,
+    media_id: str | None = UNSET,
     db_path: str | os.PathLike[str] | None = None,
 ) -> PlatformPostDraft:
     """Update only the given fields. Pass ``None`` to clear an optional field.
@@ -345,6 +346,8 @@ def update_draft(
         fields["error_message"] = error_message
     if warnings is not UNSET:
         fields["warnings"] = json.dumps(list(warnings or []))
+    if media_id is not UNSET:
+        fields["media_id"] = media_id
 
     with connect(db_path) as conn:
         if fields:
