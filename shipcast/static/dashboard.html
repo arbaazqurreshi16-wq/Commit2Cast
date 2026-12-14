@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commit2Cast · Approval Dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --border: #2a2f3a;
+    --text: #e6e8ee; --muted: #9aa3b2; --accent: #6ea8fe; --ok: #3fb950;
+    --warn: #d29922; --err: #f85149; --radius: 10px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+           border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .sub { color: var(--muted); }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); color: var(--muted); }
+  .pill.ok { color: var(--ok); border-color: var(--ok); }
+  .pill.bad { color: var(--err); border-color: var(--err); }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input[type=text], input[type=url], textarea {
+    width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 10px; font: inherit; }
+  textarea { resize: vertical; min-height: 64px; }
+  textarea.caption { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .platforms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; }
+  .platforms label, .toggle { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; margin: 2px 0; }
+  button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+           border-radius: 7px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0b1020; font-weight: 600; }
+  button.ok { border-color: var(--ok); color: var(--ok); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .campaign { margin-bottom: 18px; }
+  .campaign-head h3 { margin: 0; font-size: 16px; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; }
+  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .card.approved { border-color: var(--ok); }
+  .badge { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
+  .status { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #262b36; }
+  .status.approved, .status.published { color: var(--ok); }
+  .status.dry_run_ready { color: var(--accent); }
+  .card.dry_run_ready { border-color: var(--accent); }
+  button.danger { border-color: var(--err); color: var(--err); }
+  .status.failed { color: var(--err); }
+  .status.publishing { color: var(--warn); }
+  ul.warnings { margin: 0; padding-left: 16px; font-size: 12px; color: var(--muted); max-height: 120px; overflow: auto; }
+  ul.warnings li.err { color: var(--err); }
+  ul.warnings li.note { color: var(--warn); }
+  details { font-size: 12.5px; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--text); }
+  .queue { margin-top: 10px; font-size: 12.5px; }
+  .queue table { width: 100%; border-collapse: collapse; }
+  .queue td, .queue th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel); border: 1px solid var(--border);
+           border-radius: 8px; padding: 10px 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #toast.err { border-color: var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Commit2Cast</h1><span class="sub">Approval dashboard</span>
+  <span class="spacer"></span>
+  <span id="live" class="pill">live: …</span>
+  <span id="health" class="pill">checking…</span>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>New campaign from a project brief</h2>
+    <form id="brief-form">
+      <label for="f-title">Title *</label>
+      <input id="f-title" name="title" type="text" required placeholder="rag-indexer v0.2">
+      <label for="f-summary">Summary *</label>
+      <textarea id="f-summary" name="summary" required placeholder="What it is and why it matters, in a sentence or two."></textarea>
+      <label for="f-features">Key features (one per line)</label>
+      <textarea id="f-features" name="key_features" placeholder="Content-hash chunk diffing&#10;Pluggable embedding backends"></textarea>
+      <label for="f-metrics">Metrics (one per line, <code>name: value</code>)</label>
+      <textarea id="f-metrics" name="metrics" placeholder="Re-index time on 10k docs: 42s → 7s"></textarea>
+      <label for="f-repo">Repo URL</label>
+      <input id="f-repo" name="repo_url" type="url" placeholder="https://github.com/you/project">
+      <label for="f-demo">Demo URL</label>
+      <input id="f-demo" name="demo_url" type="url" placeholder="https://…">
+      <label for="f-tags">Tags (comma separated)</label>
+      <input id="f-tags" name="tags" type="text" placeholder="RAG, LLM, Python">
+      <label>Platforms</label>
+      <div class="platforms" id="platforms"></div>
+      <label class="toggle"><input type="checkbox" id="f-llm" name="use_llm"> Use LLM (needs API key; falls back to templates)</label>
+      <label class="toggle"><input type="checkbox" id="f-premium" name="is_x_premium"> X Premium (25,000 chars)</label>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" type="submit" id="generate-btn">Generate drafts</button>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <div class="row" style="margin-bottom:12px">
+      <h2 style="margin:0;font-size:15px">Campaigns</h2><span class="spacer"></span>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </div>
+    <div id="campaigns"><div class="empty">Loading…</div></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const PLATFORMS = ["linkedin", "x", "youtube", "instagram", "github", "devto", "hashnode", "huggingface"];
+const queueResults = {};
+
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "className") el.className = v;
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+function toast(msg, isErr = false) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "show" + (isErr ? " err" : "");
+  clearTimeout(t._timer); t._timer = setTimeout(() => (t.className = ""), 2800);
+}
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method, headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const d = data.detail;
+    throw new Error(typeof d === "string" ? d : JSON.stringify(d || res.statusText));
+  }
+  return data;
+}
+
+const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
+
+function parseMetrics(s) {
+  const out = {};
+  for (const line of lines(s)) {
+    const i = line.indexOf(":");
+    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return out;
+}
+
+const parseTags = (s) => s.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+
+function renderPlatformPicker() {
+  const box = document.getElementById("platforms");
+  for (const p of PLATFORMS) {
+    box.append(h("label", {}, h("input", { type: "checkbox", name: "platform", value: p, checked: true }), p));
+  }
+}
+
+function draftCard(d, prompt) {
+  const locked = d.status === "publishing" || d.status === "published";
+  const title = h("input", { type: "text", value: d.title || "", placeholder: "(no title)", disabled: locked });
+  const caption = h("textarea", { className: "caption", disabled: locked }, d.caption);
+  const tags = h("input", { type: "text", value: (d.hashtags || []).join(" "), disabled: locked });
+
+  const save = async (extra = {}) => {
+    const patch = { title: title.value, caption: caption.value, hashtags: parseTags(tags.value), ...extra };
+    await api("PATCH", `/api/drafts/${encodeURIComponent(d.draft_id)}`, patch);
+  };
+
+  const warnings = (d.warnings || []).map((w) =>
+    h("li", { className: w.startsWith("error:") ? "err" : w.startsWith("llm_") ? "note" : "" }, w));
+
+  return h("div", { className: "card " + d.status, "data-draft": d.draft_id },
+    h("div", { className: "row" },
+      h("span", { className: "badge" }, d.platform), h("span", { className: "spacer" }),
+      h("span", { className: "status " + d.status }, d.status.replaceAll("_", " "))),
+    h("label", {}, "Title"), title,
+    h("label", {}, "Caption"), caption,
+    h("label", {}, "Hashtags"), tags,
+    warnings.length ? h("details", { open: warnings.some((w) => w.className === "err") },
+      h("summary", {}, `Warnings (${warnings.length})`), h("ul", { className: "warnings" }, warnings)) : null,
+    prompt ? h("details", {}, h("summary", {}, "Visual prompt"), h("p", {}, prompt)) : null,
+    h("div", { className: "row", style: "margin-top:6px" },
+      h("button", { type: "button", disabled: locked, onclick: async () => {
+        try { await save(); toast("Saved"); load(); } catch (e) { toast(e.message, true); } } }, "Save"),
+      h("button", { type: "button", className: "ok", disabled: locked || d.status === "approved", onclick: async () => {
+        try { await save({ status: "approved" }); toast(`Approved ${d.platform}`); load(); }
+        catch (e) { toast(e.message, true); } } }, "Approve Draft")));
+}
+
+function queueTable(campaignId) {
+  const r = queueResults[campaignId];
+  if (!r) return null;
+  const rows = r.items.map((i) => h("tr", {}, h("td", {}, i.platform), h("td", {}, i.outcome),
+    h("td", {}, i.published_url ? h("a", { href: i.published_url, target: "_blank", rel: "noopener" }, i.published_url) : (i.detail || ""))));
+  return h("div", { className: "queue panel" },
+    h("strong", {}, `${r.dry_run ? "Dry-run" : "Publish"} queue: `),
+    Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(" · ") || "no approved drafts",
+    rows.length ? h("table", {}, h("tr", {}, h("th", {}, "Platform"), h("th", {}, "Outcome"), h("th", {}, "Detail")), rows) : null);
+}
+
+function campaignBlock(c) {
+  const counts = Object.entries(c.status_counts || {}).map(([k, v]) => `${v} ${k.replaceAll("_", " ")}`).join(" · ");
+  return h("div", { className: "campaign panel", "data-campaign": c.campaign_id },
+    h("div", { className: "campaign-head row" },
+      h("div", {},
+        h("h3", {}, c.source_topic),
+        h("div", { className: "meta" }, `${c.campaign_id} · ${new Date(c.created_at).toLocaleString()} · ${c.backend || "template"} · ${counts}`)),
+      h("span", { className: "spacer" }),
+      h("button", { type: "button", className: "ok", onclick: async () => {
+        try { const r = await api("POST", `/api/campaigns/${c.campaign_id}/approve-all`);
+              toast(`Approved ${r.approved.length} draft(s)`); load(); }
+        catch (e) { toast(e.message, true); } } }, "Approve All Drafts"),
+      h("button", { type: "button", className: "primary", onclick: async () => {
+        try { const r = await api("POST", `/api/campaigns/${c.campaign_id}/publish`, { dry_run: true });
+              queueResults[c.campaign_id] = r; toast("Dry-run queue finished"); load(); }
+        catch (e) { toast(e.message, true); } } }, "Publish / Dry-Run Queue"),
+      h("button", { type: "button", className: "danger", onclick: async () => {
+        const ready = Object.entries(window.PUBLISHERS || {}).filter(([, v]) => v.live_ready).map(([k]) => k);
+        const msg = `Publish approved drafts LIVE?\n\nLive-ready: ${ready.join(", ") || "none"}.\n` +
+                    "Platforms without credentials are simulated as dry runs.";
+        if (!window.confirm(msg)) return;
+        try { const r = await api("POST", `/api/campaigns/${c.campaign_id}/publish`, { dry_run: false });
+              queueResults[c.campaign_id] = r; toast("Live publish finished"); load(); }
+        catch (e) { toast(e.message, true); } } }, "Publish Live")),
+    queueTable(c.campaign_id),
+    h("div", { className: "cards" }, c.drafts.map((d) => draftCard(d, (c.visual_prompts || {})[d.platform]))));
+}
+
+async function load() {
+  const box = document.getElementById("campaigns");
+  try {
+    const campaigns = await api("GET", "/api/campaigns");
+    box.replaceChildren(...(campaigns.length ? campaigns.map(campaignBlock)
+      : [h("div", { className: "empty panel" }, "No campaigns yet. Fill in a brief to generate drafts.")]));
+  } catch (e) {
+    box.replaceChildren(h("div", { className: "empty panel" }, "Could not load campaigns: " + e.message));
+  }
+}
+
+async function checkHealth() {
+  const pill = document.getElementById("health");
+  try { const r = await api("GET", "/health"); pill.textContent = `API ok · v${r.version}`; pill.className = "pill ok"; }
+  catch { pill.textContent = "API unreachable"; pill.className = "pill bad"; }
+  try {
+    window.PUBLISHERS = await api("GET", "/api/publishers");
+    const ready = Object.entries(window.PUBLISHERS).filter(([, v]) => v.live_ready).map(([k]) => k);
+    const lp = document.getElementById("live");
+    lp.textContent = ready.length ? `live: ${ready.join(", ")}` : "live: none (dry-run only)";
+    lp.title = Object.entries(window.PUBLISHERS).map(([k, v]) => `${k}: ${v.live_ready ? "ready" : "missing " + v.missing.join(", ")}`).join("\n");
+  } catch {}
+}
+
+document.getElementById("brief-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  const v = (name) => f.elements.namedItem(name).value;
+  const btn = document.getElementById("generate-btn");
+  const platforms = [...f.querySelectorAll("input[name=platform]:checked")].map((i) => i.value);
+  if (!platforms.length) return toast("Pick at least one platform", true);
+  const body = {
+    title: v("title"), summary: v("summary"),
+    key_features: lines(v("key_features")), metrics: parseMetrics(v("metrics")),
+    repo_url: v("repo_url") || null, demo_url: v("demo_url") || null,
+    tags: v("tags").split(",").map((t) => t.trim()).filter(Boolean),
+    platforms, use_llm: f.elements.namedItem("use_llm").checked,
+    is_x_premium: f.elements.namedItem("is_x_premium").checked,
+  };
+  btn.disabled = true; btn.textContent = "Generating…";
+  try { const c = await api("POST", "/api/campaigns/generate", body);
+        toast(`Generated ${c.drafts.length} drafts`); load(); }
+  catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "Generate drafts"; }
+});
+document.getElementById("refresh-btn").addEventListener("click", load);
+
+renderPlatformPicker();
+checkHealth();
+load();
+</script>
+</body>
+</html>

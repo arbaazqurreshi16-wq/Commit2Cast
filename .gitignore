@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# ShipCast runtime artifacts
+*.db
+data/*
+!data/.gitkeep
+media_staging/*
+!media_staging/.gitkeep
+.env
+
+# packaged copy
+/Commit2Cast/
